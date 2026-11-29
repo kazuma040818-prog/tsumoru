@@ -45,7 +45,7 @@ export class Pile {
   private bounds: Matter.Body[] = [];
   private statics: LetterBody[] = [];
   private dynamics = new Set<LetterBody>();
-  private queue: { at: number; c: SpawnChar; m: SpawnMeta }[] = [];
+  private queue: { at: number; c: SpawnChar; m: SpawnMeta; g: Grain }[] = [];
   private dpr = 1;
   private cum = 0;
   private highlight: string | null = null;
@@ -122,7 +122,11 @@ export class Pile {
   /** タスクの文字を1文字ずつ時間差で物理世界に放つ */
   spawn(chars: SpawnChar[], meta: SpawnMeta, stagger = 28): void {
     const now = performance.now();
-    chars.forEach((c, i) => this.queue.push({ at: now + i * stagger, c, m: meta }));
+    // 先に未配置として記録しておき、落下中に閉じても文字が失われないようにする
+    chars.forEach((c, i) => {
+      const g = this.opt.onSettle({ ...meta, ch: c.ch, x: null, h: null, a: 0 });
+      this.queue.push({ at: now + i * stagger, c, m: meta, g });
+    });
     this.start();
   }
 
@@ -151,7 +155,7 @@ export class Pile {
   flush(): void {
     if (!this.busy) return;
     this.silent = true;
-    for (const q of this.queue.splice(0)) this.addDynamic(q.c, q.m);
+    for (const q of this.queue.splice(0)) this.addDynamic(q.c, q.m, q.g);
     this.runSync(360);
     for (const b of [...this.dynamics]) this.settle(b, true);
     this.silent = false;
@@ -221,8 +225,8 @@ export class Pile {
     return b;
   }
 
-  private addDynamic(c: SpawnChar, m: SpawnMeta): void {
-    const b = this.makeBody(c.ch, c.x, c.y, 0, false, { ...m, ch: c.ch, born: performance.now(), calm: 0 });
+  private addDynamic(c: SpawnChar, m: SpawnMeta, grain: Grain): void {
+    const b = this.makeBody(c.ch, c.x, c.y, 0, false, { ...m, ch: c.ch, born: performance.now(), calm: 0, grain });
     const toCenter = (this.width / 2 - c.x) / this.width;
     Matter.Body.setVelocity(b, { x: (Math.random() - 0.5) * 1.2 + toCenter * 3, y: -0.4 - Math.random() * 1.4 });
     Matter.Body.setAngularVelocity(b, (Math.random() - 0.5) * 0.12);
@@ -292,7 +296,7 @@ export class Pile {
   private loop = (now: number): void => {
     while (this.queue.length && this.queue[0].at <= now) {
       const q = this.queue.shift()!;
-      this.addDynamic(q.c, q.m);
+      this.addDynamic(q.c, q.m, q.g);
     }
     this.acc += Math.min(now - this.last, 100);
     this.last = now;
