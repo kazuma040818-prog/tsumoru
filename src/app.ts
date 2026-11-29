@@ -18,6 +18,7 @@ export class App {
   private pile: Pile;
   private timer: FocusTimer;
   private saveTimer = 0;
+  private dirty = false;
   private toastTimer = 0;
 
   private dateBtn = h('button', { class: 'date', 'aria-label': 'カレンダーを開く' });
@@ -59,10 +60,10 @@ export class App {
     new ResizeObserver(() => this.onResize()).observe(this.root);
     setInterval(() => this.checkDayChange(), 30_000);
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden) this.saveNow();
+      if (document.hidden) this.flushSave();
       else this.checkDayChange();
     });
-    window.addEventListener('pagehide', () => this.saveNow());
+    window.addEventListener('pagehide', () => this.flushSave());
     document.addEventListener('pointerdown', () => sound.unlock(), { once: true });
     this.timer.restore();
   }
@@ -89,12 +90,18 @@ export class App {
   }
 
   private scheduleSave(): void {
+    this.dirty = true;
     clearTimeout(this.saveTimer);
     this.saveTimer = window.setTimeout(() => this.saveNow(), 250);
   }
 
+  private flushSave(): void {
+    if (this.dirty) this.saveNow();
+  }
+
   private saveNow(): void {
     clearTimeout(this.saveTimer);
+    this.dirty = false;
     if (!store.save(this.data)) this.toast('保存できませんでした（ブラウザの保存容量を確認してください）');
   }
 
