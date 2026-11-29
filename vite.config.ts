@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  base: './',
   server: { host: true },
   preview: { host: true },
   plugins: [
@@ -13,8 +14,8 @@ export default defineConfig({
         short_name: 'つもる',
         description: '完了したタスクの文字が崩れて積もる、静かなタスクアプリ',
         lang: 'ja',
-        start_url: '/',
-        scope: '/',
+        start_url: '.',
+        scope: '.',
         display: 'standalone',
         orientation: 'portrait',
         background_color: '#ffffff',
