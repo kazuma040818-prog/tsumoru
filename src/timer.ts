@@ -123,9 +123,12 @@ export class FocusTimer {
   private finish(): void {
     const id = this.state?.taskId;
     this.close();
-    this.clear();
     if (this.opt.soundOn()) sound.chime();
-    if (id && this.opt.getTask(id)) setTimeout(() => this.opt.onComplete(id), 350);
+    // 完了処理が終わるまで保存状態を残し、直後に閉じられても次回起動時に完了させる
+    setTimeout(() => {
+      this.clear();
+      if (id && this.opt.getTask(id)) this.opt.onComplete(id);
+    }, 350);
   }
 
   private close(): void {
