@@ -229,8 +229,12 @@ export function load(): AppData {
     if (text) return normalize(JSON.parse(text));
   } catch (e) {
     console.error('データの読み込みに失敗しました', e);
-    const broken = localStorage.getItem(KEY);
-    if (broken) localStorage.setItem(`${KEY}:broken:${Date.now()}`, broken);
+    try {
+      const broken = localStorage.getItem(KEY);
+      if (broken) localStorage.setItem(`${KEY}:broken:${Date.now()}`, broken);
+    } catch {
+      // 保存領域が使えない環境では、サンプルデータで起動だけはする
+    }
   }
   return sampleData();
 }
