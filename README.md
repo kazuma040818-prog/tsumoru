@@ -32,7 +32,7 @@ npm run preview    # → http://localhost:4173
 
 ## スマホで使う（GitHub Pages）
 
-\`main\` に push すると GitHub Actions がビルドして GitHub Pages に公開します（\`.github/workflows/deploy.yml\`）。
+`main` に push すると GitHub Actions がビルドして GitHub Pages に公開します（`.github/workflows/deploy.yml`）。
 初回だけ、リポジトリの Settings → Pages → Source を「GitHub Actions」にしてください。
 
 公開先：https://kazuma040818-prog.github.io/tsumoru/
