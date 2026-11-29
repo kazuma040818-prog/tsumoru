@@ -2,11 +2,13 @@ import Matter from 'matter-js';
 import type { Grain } from './store';
 
 export const FONT_FAMILY =
-  '-apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", "Segoe UI", sans-serif';
+  '"Hiragino Mincho ProN", "Hiragino Mincho Pro", "Yu Mincho", "YuMincho", "Noto Serif JP", "MS PMincho", serif';
 export const FONT_SIZE = 15;
 const STEP = 1000 / 60;
-const INK = '#161616';
-const FADED = '#cfcfcf';
+const INK = '#3b2a16';
+/** 地層の色。基準日から古い文字ほど薄いセピアになる（添字＝日数差、大きいほど古い） */
+const STRATA = ['#3b2a16', '#5a4225', '#77603a', '#937c50', '#b1986a'];
+const CONTOUR = 'rgba(101, 74, 38, 0.38)';
 
 interface Meta {
   ch: string;
@@ -50,7 +52,8 @@ export class Pile {
   private queue: { at: number; c: SpawnChar; m: SpawnMeta; g: Grain }[] = [];
   private dpr = 1;
   private cum = 0;
-  private highlight: string | null = null;
+  /** 地層の基準日（この日が最も濃い）。表示中の最新日か、履歴表示ではその日 */
+  private refDate: string | null = null;
   private raf = 0;
   private last = 0;
   private acc = 0;
@@ -107,7 +110,7 @@ export class Pile {
     Matter.Composite.add(this.engine.world, this.bounds);
     this.statics = [];
     this.cum = sunk;
-    this.highlight = highlight;
+    this.refDate = highlight ?? (grains.length ? grains.reduce((a, g) => (g.date > a ? g.date : a), grains[0].date) : null);
     for (const g of grains) {
       if (g.x === null || g.h === null) continue;
       const y = this.height - (g.h - sunk);
@@ -317,16 +320,22 @@ export class Pile {
       this.raf = requestAnimationFrame(this.loop);
     } else {
       this.raf = 0;
+      // 静止画を描き直して、等高線と頂上の ✕ を最新の山に合わせる
+      this.redrawCache();
+      this.draw(now);
       this.opt.onIdle();
     }
   };
 
   private color(m: Meta): string {
-    return !this.highlight || m.date === this.highlight ? INK : FADED;
+    if (!this.refDate) return INK;
+    const d = Math.max(0, Math.round((Date.parse(this.refDate) - Date.parse(m.date)) / 86400000));
+    return STRATA[Math.min(d, STRATA.length - 1)];
   }
 
-  private drawLetter(ctx: CanvasRenderingContext2D, b: LetterBody, color: string): void {
+  private drawLetter(ctx: CanvasRenderingContext2D, b: LetterBody, color: string, alpha = 1): void {
     ctx.save();
+    ctx.globalAlpha = alpha;
     ctx.translate(b.position.x, b.position.y);
     ctx.rotate(b.angle);
     ctx.fillStyle = color;
@@ -346,7 +355,62 @@ export class Pile {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, this.cache.width, this.cache.height);
     this.prep(c);
+    this.drawContours(c);
     for (const b of this.statics) this.drawLetter(c, b, this.color(b.meta));
+    this.drawSummit(c);
+  }
+
+  /** 山の裾を巻く等高線（古地図の山の描き方）。文字より下に敷く */
+  private drawContours(ctx: CanvasRenderingContext2D): void {
+    if (!this.statics.length) return;
+    let minX = Infinity;
+    let maxX = -Infinity;
+    for (const b of this.statics) {
+      minX = Math.min(minX, b.bounds.min.x);
+      maxX = Math.max(maxX, b.bounds.max.x);
+    }
+    const cx = (minX + maxX) / 2;
+    const baseRx = (maxX - minX) / 2;
+    ctx.save();
+    ctx.strokeStyle = CONTOUR;
+    ctx.lineWidth = 1;
+    for (let i = 1; i <= 4; i++) {
+      const rx = baseRx + i * 16;
+      const ry = rx * 0.3;
+      ctx.beginPath();
+      const steps = 48;
+      for (let s = 0; s <= steps; s++) {
+        const th = (s / steps) * Math.PI * 2;
+        const wob = 1 + 0.03 * Math.sin(3 * th + i * 1.7) + 0.018 * Math.sin(7 * th + i * 0.6);
+        const x = cx + Math.cos(th) * rx * wob;
+        const y = this.height + 6 + Math.sin(th) * ry * wob;
+        if (s === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  /** 頂上に小さな ✕（宝の地図の印） */
+  private drawSummit(ctx: CanvasRenderingContext2D): void {
+    let top: LetterBody | null = null;
+    for (const b of this.statics) if (!top || b.bounds.min.y < top.bounds.min.y) top = b;
+    if (!top) return;
+    const x = top.position.x;
+    const y = top.bounds.min.y - 11;
+    const r = 4.5;
+    ctx.save();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(x - r, y - r);
+    ctx.lineTo(x + r, y + r);
+    ctx.moveTo(x + r, y - r);
+    ctx.lineTo(x - r, y + r);
+    ctx.stroke();
+    ctx.restore();
   }
 
   private draw(now: number): void {
@@ -361,6 +425,11 @@ export class Pile {
     }
     ctx.drawImage(this.cache, 0, Math.round(offset * this.dpr));
     this.prep(ctx);
-    for (const b of this.dynamics) this.drawLetter(ctx, b, INK);
+    // 落下中の文字は、山に近づくまで薄く透かす（リストの文字に重なって読みにくくしない）
+    const pileTopY = this.height - this.topHeight();
+    for (const b of this.dynamics) {
+      const t = Math.min(1, Math.max(0, (b.position.y - (pileTopY - 70)) / 70));
+      this.drawLetter(ctx, b, INK, 0.32 + 0.68 * t);
+    }
   }
 }

@@ -257,12 +257,22 @@ export class App {
       this.list.querySelector<HTMLInputElement>('.add-input')?.focus();
     });
     ul.append(h('li', { class: 'task adder' }, h('span', { class: 'check ghost' }), input));
-    const empty =
-      tasks.length === 0
-        ? h('p', { class: 'hint' }, this.data.ui.todayOnly ? '今日やることはまだありません。「すべて」から選ぶか、下に書き足してください。' : 'タスクはありません。')
-        : null;
+    const notes: Node[] = [];
+    if (tasks.length === 0) {
+      if (this.data.ui.todayOnly) {
+        notes.push(h('p', { class: 'hint' }, '今日やることはまだありません。'));
+        const pid = this.project.id;
+        const doneToday = this.data.tasks.filter((t) => t.projectId === pid && t.done && t.doneDate === this.today);
+        const chars = this.data.grains.filter((g) => g.projectId === pid && g.date === this.today).length;
+        notes.push(
+          h('p', { class: 'hint' }, doneToday.length ? `今日は ${doneToday.length}件・${chars}文字 積もりました。` : '「すべて」から選ぶか、下に書き足してください。'),
+        );
+      } else {
+        notes.push(h('p', { class: 'hint' }, 'タスクはありません。'));
+      }
+    }
     const scroll = this.list.scrollTop;
-    this.list.replaceChildren(ul, empty ?? '');
+    this.list.replaceChildren(ul, ...notes);
     this.list.scrollTop = scroll;
     if (focused) input.focus();
   }
