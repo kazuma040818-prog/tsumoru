@@ -5,10 +5,9 @@ export const FONT_FAMILY =
   '"Hiragino Mincho ProN", "Hiragino Mincho Pro", "Yu Mincho", "YuMincho", "Noto Serif JP", "MS PMincho", serif';
 export const FONT_SIZE = 15;
 const STEP = 1000 / 60;
-const INK = '#3b2a16';
+const INK = '#38270f';
 /** 地層の色。基準日から古い文字ほど薄いセピアになる（添字＝日数差、大きいほど古い） */
-const STRATA = ['#3b2a16', '#5a4225', '#77603a', '#937c50', '#b1986a'];
-const CONTOUR = 'rgba(101, 74, 38, 0.38)';
+const STRATA = ['#38270f', '#543d1e', '#715430', '#8d6f42', '#a98f5f'];
 
 interface Meta {
   ch: string;
@@ -320,7 +319,7 @@ export class Pile {
       this.raf = requestAnimationFrame(this.loop);
     } else {
       this.raf = 0;
-      // 静止画を描き直して、等高線と頂上の ✕ を最新の山に合わせる
+      // 静止画を描き直して、頂上の ✕ を最新の山に合わせる
       this.redrawCache();
       this.draw(now);
       this.opt.onIdle();
@@ -355,42 +354,8 @@ export class Pile {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, this.cache.width, this.cache.height);
     this.prep(c);
-    this.drawContours(c);
     for (const b of this.statics) this.drawLetter(c, b, this.color(b.meta));
     this.drawSummit(c);
-  }
-
-  /** 山の裾を巻く等高線（古地図の山の描き方）。文字より下に敷く */
-  private drawContours(ctx: CanvasRenderingContext2D): void {
-    if (!this.statics.length) return;
-    let minX = Infinity;
-    let maxX = -Infinity;
-    for (const b of this.statics) {
-      minX = Math.min(minX, b.bounds.min.x);
-      maxX = Math.max(maxX, b.bounds.max.x);
-    }
-    const cx = (minX + maxX) / 2;
-    const baseRx = (maxX - minX) / 2;
-    ctx.save();
-    ctx.strokeStyle = CONTOUR;
-    ctx.lineWidth = 1;
-    for (let i = 1; i <= 4; i++) {
-      const rx = baseRx + i * 16;
-      const ry = rx * 0.3;
-      ctx.beginPath();
-      const steps = 48;
-      for (let s = 0; s <= steps; s++) {
-        const th = (s / steps) * Math.PI * 2;
-        const wob = 1 + 0.03 * Math.sin(3 * th + i * 1.7) + 0.018 * Math.sin(7 * th + i * 0.6);
-        const x = cx + Math.cos(th) * rx * wob;
-        const y = this.height + 6 + Math.sin(th) * ry * wob;
-        if (s === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.closePath();
-      ctx.stroke();
-    }
-    ctx.restore();
   }
 
   /** 頂上に小さな ✕（宝の地図の印） */
