@@ -847,6 +847,7 @@ export class App {
     this.pile.flush();
     this.data = next;
     this.viewDate = this.today;
+    store.unlock();
     this.saveNow();
     this.render();
     this.refreshPile();

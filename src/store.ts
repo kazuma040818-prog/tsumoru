@@ -242,6 +242,11 @@ export function load(): AppData {
   return sampleData();
 }
 
+/** 利用者が読み込み・初期化で置き換えを確認したら、保存を再開する */
+export function unlock(): void {
+  locked = false;
+}
+
 export function save(data: AppData): boolean {
   if (locked) return false;
   try {
