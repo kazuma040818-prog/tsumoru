@@ -428,9 +428,9 @@ export class App {
       if (ev.clientY > lb.bottom - 30) this.list.scrollTop += 8;
     };
     const end = () => {
-      handle.removeEventListener('pointermove', move);
-      handle.removeEventListener('pointerup', end);
-      handle.removeEventListener('pointercancel', end);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
       li.classList.remove('dragging');
       const ids = [...ul.querySelectorAll<HTMLLIElement>('li[data-id]')].map((r) => r.dataset.id!);
       const tasks = ids.map((id) => this.data.tasks.find((t) => t.id === id)!).filter(Boolean);
@@ -438,9 +438,10 @@ export class App {
       tasks.forEach((t, i) => (t.order = orders[i]));
       this.scheduleSave();
     };
-    handle.addEventListener('pointermove', move);
-    handle.addEventListener('pointerup', end);
-    handle.addEventListener('pointercancel', end);
+    // 行を動かすとポインターキャプチャが外れるため window で受ける
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
   }
 
   private toast(message: string, action?: { label: string; run: () => void }): void {
