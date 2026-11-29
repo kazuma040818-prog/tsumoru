@@ -223,6 +223,9 @@ export function normalize(raw: unknown): AppData {
   };
 }
 
+// 読めなかったデータを退避できなかったときは、上書きしないよう保存を止める
+let locked = false;
+
 export function load(): AppData {
   try {
     const text = localStorage.getItem(KEY);
@@ -233,13 +236,14 @@ export function load(): AppData {
       const broken = localStorage.getItem(KEY);
       if (broken) localStorage.setItem(`${KEY}:broken:${Date.now()}`, broken);
     } catch {
-      // 保存領域が使えない環境では、サンプルデータで起動だけはする
+      locked = true;
     }
   }
   return sampleData();
 }
 
 export function save(data: AppData): boolean {
+  if (locked) return false;
   try {
     localStorage.setItem(KEY, JSON.stringify(data));
     return true;
