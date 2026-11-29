@@ -30,6 +30,16 @@ npm run preview    # → http://localhost:4173
 初めて開くと、サンプルのプロジェクトとタスク（過去3日分の完了済みを含む）が入った状態で始まります。
 設定の「初期状態に戻す」でいつでもこの状態に戻せます。
 
+## スマホで使う（GitHub Pages）
+
+\`main\` に push すると GitHub Actions がビルドして GitHub Pages に公開します（\`.github/workflows/deploy.yml\`）。
+初回だけ、リポジトリの Settings → Pages → Source を「GitHub Actions」にしてください。
+
+公開先：https://kazuma040818-prog.github.io/tsumoru/
+
+iPhone は Safari で開いて共有ボタン →「ホーム画面に追加」、Android は Chrome のメニュー →「ホーム画面に追加」。
+データはそのスマホのブラウザ内に保存されます。PC のデータを移すときは、PC で書き出した JSON をスマホで読み込んでください。
+
 ## 使い方
 
 | 操作 | やり方 |
