@@ -28,6 +28,8 @@ export interface PileOptions {
   onImpact: (strength: number) => void;
   /** 落下中の文字がなくなったとき */
   onIdle: () => void;
+  /** 落下中の文字をまとめて着地させ、位置が変わったとき */
+  onFlush: () => void;
 }
 
 /**
@@ -160,6 +162,7 @@ export class Pile {
     for (const b of [...this.dynamics]) this.settle(b, true);
     this.silent = false;
     this.redrawCache();
+    this.opt.onFlush();
   }
 
   removeTask(taskId: string): void {

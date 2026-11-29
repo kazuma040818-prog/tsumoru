@@ -47,6 +47,7 @@ export class App {
         this.scheduleSave();
         this.checkSink();
       },
+      onFlush: () => this.scheduleSave(),
     });
     this.timer = new FocusTimer({
       getTask: (id) => this.data.tasks.find((t) => t.id === id && !t.done),
