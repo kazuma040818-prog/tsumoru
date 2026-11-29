@@ -415,6 +415,7 @@ export class App {
     handle.setPointerCapture(e.pointerId);
     li.classList.add('dragging');
     const move = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
       const rows = [...ul.querySelectorAll<HTMLLIElement>('li[data-id]')];
       for (const r of rows) {
         if (r === li) continue;
@@ -428,7 +429,8 @@ export class App {
       if (ev.clientY < lb.top + 30) this.list.scrollTop -= 8;
       if (ev.clientY > lb.bottom - 30) this.list.scrollTop += 8;
     };
-    const end = () => {
+    const end = (ev: PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', end);
       window.removeEventListener('pointercancel', end);
